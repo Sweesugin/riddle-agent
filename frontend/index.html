@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riddle Agent</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #121212;
+      color: #f0f0f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: #1e1e1e;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+      width: 400px;
+      text-align: center;
+    }
+    h1 {
+      margin-bottom: 20px;
+      color: #ffd700;
+    }
+    .riddle {
+      font-size: 1.2rem;
+      margin-bottom: 20px;
+      min-height: 60px;
+    }
+    input[type="text"] {
+      width: 80%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      margin-bottom: 15px;
+      font-size: 1rem;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      opacity: 0.8;
+    }
+    .submit-btn { background: #4caf50; color: white; }
+    .next-btn { background: #2196f3; color: white; }
+    .feedback {
+      margin-top: 15px;
+      font-size: 1.1rem;
+      font-weight: bold;
+    }
+    .correct { color: #4caf50; }
+    .wrong { color: #f44336; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Riddle Agent 🧩</h1>
+    <div class="riddle">Loading riddle...</div>
+    <input type="text" id="answer" placeholder="Type your answer here">
+    <div>
+      <button class="submit-btn" onclick="submitAnswer()">Submit</button>
+      <button class="next-btn" onclick="loadRiddle()">Next Riddle</button>
+    </div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <script>
+    let currentRiddle = {};
+    
+    async function loadRiddle() {
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('answer').value = '';
+      try {
+        const res = await fetch('http://localhost:5000/riddle');
+        const data = await res.json();
+        currentRiddle = data;
+        document.querySelector('.riddle').textContent = data.riddle;
+      } catch (err) {
+        document.querySelector('.riddle').textContent = 'Failed to load riddle.';
+      }
+    }
+
+    async function submitAnswer() {
+      const userAnswer = document.getElementById('answer').value.trim();
+      if (!userAnswer) return;
+
+      try {
+        const res = await fetch('http://localhost:5000/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            riddle: currentRiddle.riddle,
+            correctAnswer: currentRiddle.answer,
+            userAnswer: userAnswer
+          })
+        });
+        const data = await res.json();
+        const feedbackDiv = document.getElementById('feedback');
+        feedbackDiv.textContent = data.reply;
+
+        // Color feedback based on response
+        if (data.reply.startsWith('✅')) {
+          feedbackDiv.className = 'feedback correct';
+        } else {
+          feedbackDiv.className = 'feedback wrong';
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // Load first riddle on page load
+    loadRiddle();
+  </script>
+
+</body>
+</html>
